@@ -46,7 +46,7 @@ export class AuthController {
       maxAge: 1 * 24 * 60 * 60 * 1000, // 15 minutes
     });
 
-    return res.json({ user, message: `Welcome to Educare, ${user.firstName}` });
+    return res.json({ user, accessToken: access_token, message: `Welcome to Educare, ${user.firstName}` });
   }
 
   @Post('register/super-admin')
@@ -86,7 +86,7 @@ export class AuthController {
       maxAge: 1 * 24 * 60 * 60 * 1000, // 7 days
     });
 
-    return res.json({ user, message: `Welcome back, ${user.firstName}` });
+    return res.json({ user, accessToken: access_token, message: `Welcome back, ${user.firstName}` });
   }
 
   @Post('login/2fa/verify')
@@ -110,7 +110,7 @@ export class AuthController {
       maxAge: 1 * 24 * 60 * 60 * 1000, // 7 days
     });
 
-    return res.json({ user, message: `Welcome back, ${user.firstName}` });
+    return res.json({ user, accessToken: access_token, message: `Welcome back, ${user.firstName}` });
   }
 
   @Post('logout')
