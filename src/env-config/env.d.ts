@@ -1,0 +1,24 @@
+export declare const env: Readonly<{
+    DATABASE_URL: string;
+    FRONTEND_URL: string;
+    JWT_SECRET: string;
+    JWT_REFRESH_SECRET: string;
+    JWT_EXPIRES_IN: string;
+    ACCESS_TOKEN_COOKIE: string;
+    REFRESH_TOKEN_COOKIE: string;
+    ACCESS_TOKEN_EXP_MS: string;
+    REFRESH_TOKEN_EXP_MS: string;
+    PORT: number;
+    NODE_ENV: "development" | "test" | "production";
+    MAILJET_API_PUBLIC_KEY: string;
+    MAILJET_API_PRIVATE_KEY: string;
+    SENDER_EMAIL_ADDRESS: string;
+    ADMIN_EMAIL_ADDRESS: string;
+    SUPPORT_EMAIL_ADDRESS: string;
+    SUPPORT_PHONE_NUMBER: string;
+    CLOUDFLARE_ACCOUNT_ID: string;
+    CLOUDFLARE_ACCESS_KEY_ID: string;
+    CLOUDFLARE_SECRET_ACCESS_KEY: string;
+    CLOUDFLARE_BUCKET_NAME: string;
+    CLOUDFLARE_PUBLIC_URL: string;
+}>;

@@ -1,0 +1,482 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  password     String?
+  refreshToken String?
+  provider     String   @default("local")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  role         String
+
+  isDeleted Boolean @default(false)
+
+  schoolRoles UserSchoolRole[]
+
+  firstName String
+  lastName  String
+  otherName String?
+
+  title            String?
+  emailVerified    Boolean   @default(false)
+  resetOTP         String?
+  resetOTPExpiry   DateTime?
+  verificationCode String?
+
+  // Two-Factor Authentication fields
+  twoFactorEnabled     Boolean  @default(false)
+  twoFactorSecret      String?
+  twoFactorBackupCodes String[]
+
+  emailEnabled            Boolean @default(true)
+  smsEnabled              Boolean @default(false)
+  pushNotificationEnabled Boolean @default(true)
+
+  gender     String?
+  dob        String?
+  address    String?
+  employeeID String?
+
+  username String? @unique
+
+  phoneNumber String?
+  city        String?
+  state       String?
+  country     String?
+
+  emergencyContactName String?
+  emergencyPhoneNumber String?
+  medicalConditions    String?
+
+  department String?
+  image      String?
+  joinedDate String?
+
+  admin       Admin?
+  Student     Student?
+  Teacher     Teacher?
+  ownedSchool School?      @relation("SchoolOwner")
+  schoolId    String?
+  school      School?      @relation("SchoolMembers", fields: [schoolId], references: [id], onDelete: Cascade)
+  Parent      Parent?
+  Attendance  Attendance[]
+}
+
+model Admin {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  position  String?
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Teacher {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+
+  classes Class[]
+
+  assignments           TeacherAssignment[]
+  myAssignments         Assignment[]
+  assignmentSubmissions AssignmentSubmission[]
+}
+
+model Student {
+  id     String @id @default(uuid())
+  userId String @unique
+
+  candidateNumber String  @unique
+  previousSchool  String?
+  LGA             String?
+  examScore       String?
+
+  parentRelationship String?
+  parentPhoneNumber  String?
+  parentEmail        String?
+  parentLastName     String?
+  parentFirstName    String?
+  admissionNumber    String? @unique
+
+  completedOnboarding Boolean @default(false)
+
+  isApproved      Boolean @default(false)
+  isRejected      Boolean @default(false)
+  rejectionReason String?
+
+  desiredClass      String?
+  applicationStatus String    @default("pending") // "pending", "under-review", "approved", "rejected"
+  approvalDate      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+  Class     Class?   @relation(fields: [classId], references: [id])
+  classId   String?
+
+  ParentStudentLink     ParentStudentLink[]
+  documents             StudentDocument[]
+  StudentTimeline       StudentTimeline[]
+  Attendance            Attendance[]
+  assignmentSubmissions AssignmentSubmission[]
+}
+
+model StudentDocument {
+  id       String  @id @default(uuid())
+  type     String // e.g. "BIRTH_CERTIFICATE", "PASSPORT_PHOTO", "RESULT"
+  name     String
+  url      String
+  verified Boolean @default(false)
+  remarks  String? // Optional: admin remarks if rejected
+  status   String  @default("under-review")
+
+  reviewedBy String? // Optional - Admin user ID
+  reviewedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  Student   Student @relation(fields: [studentId], references: [id])
+  studentId String
+
+  @@unique([studentId, type], name: "studentId_type")
+}
+
+model StudentTimeline {
+  id          String   @id @default(uuid())
+  studentId   String
+  student     Student  @relation(fields: [studentId], references: [id])
+  eventType   String
+  description String
+  status      String   @default("completed") // "pending", "in-progress", "completed", etc.
+  createdAt   DateTime @default(now())
+}
+
+model School {
+  id                       String   @id @default(uuid())
+  name                     String
+  acronym                  String?
+  slug                     String?  @unique
+  motto                    String?
+  visionStatement          String?
+  missionStatement         String?
+  establishmentYear        String?
+  logo                     String?
+  schoolType               String?
+  ownershipType            String?
+  address                  String?
+  city                     String?
+  state                    String?
+  country                  String?
+  primaryPhone             String?
+  alternatePhone           String?
+  email                    String?
+  website                  String?
+  currentSession           String?
+  currentTerm              String?
+  termsPerSession          String?
+  academicStartDate        String?
+  academicEndDate          String?
+  gradingSystem            String?
+  passMark                 String?
+  schoolRegistrationNumber String?
+  accreditationBody        String?
+  accreditationNumber      String?
+  postalCode               String?
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+  schoolID                 String   @unique
+
+  // Two-Factor Authentication enforcement
+  twoFactorRequired   Boolean   @default(false)
+  twoFactorEnforcedAt DateTime?
+  twoFactorEnforcedBy String?
+
+  // Owner relationship - one school, one owner
+  ownerId String @unique
+  owner   User   @relation("SchoolOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  classes  Class[]
+  subjects Subject[]
+
+  // Members (students/teachers) under this school
+  members               User[]                 @relation("SchoolMembers")
+  assignments           TeacherAssignment[]
+  Attendance            Attendance[]
+  myAssignments         Assignment[]
+  assignmentSubmissions AssignmentSubmission[]
+  userSchoolRoles       UserSchoolRole[]
+}
+
+model ConfigCategory {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  description String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  items       ConfigItem[]
+}
+
+model ConfigItem {
+  id               String         @id @default(uuid())
+  name             String
+  value            String?
+  configCategoryId String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  ConfigCategory   ConfigCategory @relation(fields: [configCategoryId], references: [id])
+
+  @@unique([name, configCategoryId])
+}
+
+model Class {
+  id          String  @id @default(uuid())
+  level       String
+  section     String
+  department  String?
+  description String?
+  capacity    String
+
+  classRoomNumber String?
+  School          School   @relation(fields: [schoolId], references: [id])
+  schoolId        String
+  Teacher         Teacher? @relation(fields: [teacherId], references: [id])
+  teacherId       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  students              Student[]
+  Attendance            Attendance[]
+  assignments           Assignment[]
+  assignmentSubmissions AssignmentSubmission[]
+
+  // 👇 Prevent duplicate classes with same level + section under same school
+  @@unique([schoolId, level, section, department])
+}
+
+model Subject {
+  id String @id @default(uuid())
+
+  name        String
+  department  String?
+  description String?
+
+  slug String? @unique
+
+  hoursPerWeek String
+  passScore    String
+  classes      String[]
+
+  School   School @relation(fields: [schoolId], references: [id])
+  schoolId String
+
+  isCore Boolean @default(false)
+
+  assignments TeacherAssignment[]
+
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  Attendance    Attendance[]
+  myAssignments Assignment[]
+
+  @@unique([schoolId, name, department])
+}
+
+model TeacherAssignment {
+  id String @id @default(uuid())
+
+  type String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  Teacher   Teacher  @relation(fields: [teacherId], references: [id])
+  teacherId String
+  Subject   Subject? @relation(fields: [subjectId], references: [id])
+  subjectId String?
+  School    School   @relation(fields: [schoolId], references: [id])
+  schoolId  String
+
+  @@unique([teacherId, subjectId, type])
+}
+
+model Parent {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+
+  children ParentStudentLink[]
+}
+
+model ParentStudentLink {
+  id        String  @id @default(uuid())
+  parentId  String
+  studentId String
+  relation  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parent  Parent  @relation(fields: [parentId], references: [id])
+  student Student @relation(fields: [studentId], references: [id])
+
+  @@unique([parentId, studentId])
+}
+
+model Attendance {
+  id         String           @id @default(uuid())
+  studentId  String
+  classId    String
+  schoolId   String
+  date       DateTime         @default(now())
+  status     AttendanceStatus
+  markedById String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  student   Student  @relation(fields: [studentId], references: [id])
+  class     Class    @relation(fields: [classId], references: [id])
+  school    School   @relation(fields: [schoolId], references: [id])
+  markedBy  User?    @relation(fields: [markedById], references: [id])
+  Subject   Subject? @relation(fields: [subjectId], references: [id])
+  subjectId String?
+
+  @@unique([studentId, date, classId])
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+model Assignment {
+  id           String    @id @default(uuid())
+  title        String
+  type         String
+  description  String?
+  instructions String?
+  dueDate      DateTime?
+  slug         String?   @unique
+  classId      String
+  teacherId    String
+  schoolId     String
+
+  totalMarks Int? @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  Class                 Class                  @relation(fields: [classId], references: [id])
+  Teacher               Teacher                @relation(fields: [teacherId], references: [id])
+  School                School                 @relation(fields: [schoolId], references: [id])
+  attachments           AssignmentAttachment[]
+  subject               Subject?               @relation(fields: [subjectId], references: [id])
+  subjectId             String?
+  assignmentSubmissions AssignmentSubmission[]
+
+  @@unique([title, classId, teacherId])
+}
+
+model AssignmentAttachment {
+  id           String   @id @default(uuid())
+  assignmentId String
+  fileName     String
+  fileUrl      String
+  fileType     String?
+  fileSize     Int?
+  uploadedAt   DateTime @default(now())
+
+  Assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+}
+
+model AssignmentSubmission {
+  id             String           @id @default(uuid())
+  assignmentId   String
+  studentId      String
+  schoolId       String
+  classId        String
+  submittedAt    DateTime         @default(now())
+  comment        String?
+  grade          Int? // teacher’s mark
+  gradingComment String?
+  gradedAt       DateTime?
+  gradedById     String?
+  status         SubmissionStatus @default(PENDING)
+
+  // Relations
+  Assignment  Assignment             @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  Student     Student                @relation(fields: [studentId], references: [id])
+  School      School                 @relation(fields: [schoolId], references: [id])
+  Class       Class                  @relation(fields: [classId], references: [id])
+  gradedBy    Teacher?               @relation(fields: [gradedById], references: [id])
+  attachments SubmissionAttachment[]
+
+  @@unique([assignmentId, studentId]) // A student can only submit once per assignment
+}
+
+model SubmissionAttachment {
+  id           String   @id @default(uuid())
+  submissionId String
+  fileName     String
+  fileUrl      String
+  fileType     String?
+  fileSize     Int?
+  uploadedAt   DateTime @default(now())
+
+  Submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+}
+
+enum SubmissionStatus {
+  PENDING // not yet reviewed
+  GRADED // teacher has graded
+  LATE // submitted after due date
+  ON_TIME // submitted after due date
+  RESUBMIT // requested to re-upload
+  SUBMITTED // requested to re-upload
+}
+
+enum SystemRole {
+  SUPERADMIN
+  SCHOOLADMIN
+  TEACHER
+  PARENT
+  STUDENT
+  ADMINISTRATOR
+  LIBRARIAN
+  EXAM_OFFICER
+  BURSAR
+  IT_SUPPORT
+  PRINCIPAL
+  DATA_ANALYST
+}
+
+model UserSchoolRole {
+  id        String     @id @default(uuid())
+  userId    String
+  schoolId  String
+  role      SystemRole
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  // user      User        @relation(fields: [userId], references: [id])
+  // school    School      @relation(fields: [schoolId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+  school School @relation(fields: [schoolId], references: [id])
+
+  @@unique([userId, schoolId, role]) // prevent duplicates
+}
