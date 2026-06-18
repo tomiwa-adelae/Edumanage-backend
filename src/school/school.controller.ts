@@ -152,6 +152,8 @@ export class SchoolController {
 
     return res.json({
       user,
+      accessToken: access_token,
+      refreshToken: refresh_token,
       message: `Welcome onboard, ${user.firstName}`,
     });
   }

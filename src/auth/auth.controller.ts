@@ -46,7 +46,7 @@ export class AuthController {
       maxAge: 1 * 24 * 60 * 60 * 1000, // 15 minutes
     });
 
-    return res.json({ user, accessToken: access_token, message: `Welcome to Educare, ${user.firstName}` });
+    return res.json({ user, accessToken: access_token, refreshToken: refresh_token, message: `Welcome to Educare, ${user.firstName}` });
   }
 
   @Post('register/super-admin')
@@ -86,7 +86,7 @@ export class AuthController {
       maxAge: 1 * 24 * 60 * 60 * 1000, // 7 days
     });
 
-    return res.json({ user, accessToken: access_token, message: `Welcome back, ${user.firstName}` });
+    return res.json({ user, accessToken: access_token, refreshToken: refresh_token, message: `Welcome back, ${user.firstName}` });
   }
 
   @Post('login/2fa/verify')
@@ -110,13 +110,15 @@ export class AuthController {
       maxAge: 1 * 24 * 60 * 60 * 1000, // 7 days
     });
 
-    return res.json({ user, accessToken: access_token, message: `Welcome back, ${user.firstName}` });
+    return res.json({ user, accessToken: access_token, refreshToken: refresh_token, message: `Welcome back, ${user.firstName}` });
   }
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   async logout(@Req() req: ExpressRequest, @Res() res: Response) {
-    const refreshToken = req.cookies?.refreshToken;
+    const refreshToken =
+      (req.body as { refreshToken?: string })?.refreshToken ||
+      req.cookies?.refreshToken;
     if (refreshToken) {
       await this.authService.logout(refreshToken);
     }
@@ -132,7 +134,14 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(@Req() req: ExpressRequest, @Res() res: Response) {
-    const refreshToken = req.cookies?.refreshToken || req.cookies?.accessToken;
+    // Prefer a token supplied in the request body / header (Safari/iOS where
+    // cross-site cookies are blocked), then fall back to cookies.
+    const headerToken = (req.headers['x-refresh-token'] as string) || undefined;
+    const refreshToken =
+      (req.body as { refreshToken?: string })?.refreshToken ||
+      headerToken ||
+      req.cookies?.refreshToken ||
+      req.cookies?.accessToken;
 
     if (!refreshToken)
       return res
@@ -160,7 +169,7 @@ export class AuthController {
       maxAge: 1 * 24 * 60 * 60 * 1000,
     });
 
-    return res.json({ user });
+    return res.json({ user, accessToken, refreshToken: newRefreshToken });
   }
 
   @Post('forgot-password')

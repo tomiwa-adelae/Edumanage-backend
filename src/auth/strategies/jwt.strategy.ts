@@ -8,11 +8,16 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(private authService: AuthService) {
     super({
-      // jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      jwtFromRequest: (req) => {
-        if (!req || !req.cookies) return null;
-        return req.cookies['accessToken']; // read from cookie
-      },
+      // Accept the token from the Authorization: Bearer header first (works on
+      // Safari/iOS where cross-site cookies are blocked by ITP), then fall back
+      // to the cookie so existing cookie-based sessions keep working.
+      jwtFromRequest: ExtractJwt.fromExtractors([
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
+        (req) => {
+          if (!req || !req.cookies) return null;
+          return req.cookies['accessToken'];
+        },
+      ]),
       ignoreExpiration: false,
       secretOrKey: process.env.JWT_SECRET!,
     });
